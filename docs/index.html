@@ -1,0 +1,37 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter Dashboard</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#1e293b;border-radius:12px;padding:16px}
+.n{font-size:40px;font-weight:700}.l{opacity:.7;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}
+td,th{padding:6px;border-bottom:1px solid #334155;text-align:left}
+input{width:100%;padding:8px;margin:4px 0;border-radius:8px;border:0}
+</style></head><body>
+<h2>📦 ระบบนับจำนวน</h2>
+<input id="url" placeholder="SUPABASE_URL"><input id="key" placeholder="anon key">
+<button onclick="save()">เชื่อมต่อ</button>
+<div class="grid">
+<div class="card"><div class="n" id="in">-</div><div class="l">เข้า</div></div>
+<div class="card"><div class="n" id="out">-</div><div class="l">ออก</div></div>
+<div class="card"><div class="n" id="cur">-</div><div class="l">ในภาพตอนนี้</div></div></div>
+<table><thead><tr><th>เวลา</th><th>กล้อง</th><th>เข้า</th><th>ออก</th><th>ตอนนี้</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let U=localStorage.u||"https://hxqfopzafqlofvceofiq.supabase.co",K=localStorage.k||"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4cWZvcHphZnFsb2Z2Y2VvZmlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDA3MjUsImV4cCI6MjExMjg3NjcyNX0.s7zdzlgDoN9aejzEvkoyZBLi82jMt_DKLmldkIul7Tg";url.value=U;key.value=K;
+function save(){localStorage.u=U=url.value.trim();localStorage.k=K=key.value.trim();load()}
+async function load(){
+ if(!U||!K)return;
+ try{
+  const r=await fetch(U+"/rest/v1/counts?order=created_at.desc&limit=20",{headers:{apikey:K,Authorization:"Bearer "+K}});
+  const d=await r.json(); if(!d.length)return;
+  document.getElementById("in").textContent=d[0].total_in;
+  document.getElementById("out").textContent=d[0].total_out;
+  document.getElementById("cur").textContent=d[0].current;
+  rows.innerHTML=d.map(x=>`<tr><td>${new Date(x.created_at).toLocaleTimeString("th-TH")}</td><td>${esc(x.camera)}</td><td>${x.total_in}</td><td>${x.total_out}</td><td>${x.current}</td></tr>`).join("");
+ }catch(e){console.error(e)}
+}
+load();setInterval(load,5000);
+</script></body></html>
